@@ -49,7 +49,7 @@ def test_partial_upload_shows_report_and_survives_navigation():
 
     app.switch_page("views/anomalies.py").run()
     assert not app.exception
-    assert app.title[0].value == "Anomalies"
+    assert app.title[0].value == "Anomaly detection"
     assert app.text[0].value == "mixed.log"
 
     app.switch_page("views/home.py").run()

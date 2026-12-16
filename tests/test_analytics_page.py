@@ -86,8 +86,8 @@ def test_filters_update_metrics_charts_tables_and_csv(monkeypatch):
 
     app.button(key="explore_anomalies").click().run()
     assert not app.exception
-    assert app.title[0].value == "Anomalies"
-    assert "6 valid requests" in app.info[0].value
+    assert app.title[0].value == "Anomaly detection"
+    assert any("6 valid · 1 rejected" in line.value for line in app.caption)
     assert len(app.session_state["dataset"]["frame"]) == 6
 
 
