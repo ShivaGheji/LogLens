@@ -1,11 +1,25 @@
 # Local environments and secrets
 .venv/
+venv/
 .env
+.env.*
 .streamlit/secrets.toml
+*.pem
+*.key
 
-# Python bytecode and test output
+# Python, linter and test caches
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
+
+# Private logs and temporary files
+*.log
+logs/
+temp.*
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
