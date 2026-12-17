@@ -1,0 +1,55 @@
+/* Native theme settings own the page, widget and chart palettes. */
+[data-testid="stHeader"] {
+    background: light-dark(#fffaf3, #211b1b);
+    border-bottom: 1px solid light-dark(#dfd5cc, #514343);
+}
+
+[data-testid="stMetricValue"],
+[data-testid="stTopNavLink"] p {
+    font-family: "JetBrains Mono", monospace;
+}
+
+.st-key-loglens_hero h1 {
+    font-size: clamp(2rem, 4.5vw, 3.2rem);
+}
+
+:is([class*="st-key-panel_"], [data-testid="stMetric"]),
+:is(.st-key-home_intake, .st-key-home_workflow, .st-key-analytics_charts, .st-key-anomalies_overview)
+    [data-testid="stColumn"] {
+    background: light-dark(#fffaf3, #211b1b);
+    border-radius: 6px;
+}
+
+[data-testid="stCaptionContainer"] {
+    color: light-dark(#675f79, #c3b7b8);
+    opacity: 1;
+}
+
+.stApp [data-testid="stBaseButton-primary"]:not(:disabled) {
+    color: light-dark(#fffbf6, #211b1b);
+}
+
+[data-testid="stPlotlyChart"] :is(.xtick text, .ytick text, .legendtext, .xtitle, .ytitle, .annotation-text) {
+    fill: light-dark(#575279, #e6d9db) !important;
+}
+
+.st-key-home_intake [data-testid="stCode"] {
+    background: light-dark(#2d2839, #211b1b);
+}
+
+.st-key-home_intake [data-testid="stCode"] :is(pre, code) {
+    background: transparent !important;
+    color: #e6d9db !important;
+}
+
+.st-key-loglens_footer {
+    border-top: 1px solid light-dark(#dfd5cc, #514343);
+    margin-top: 1.25rem;
+    padding-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] {
+        padding-inline: 1rem;
+    }
+}

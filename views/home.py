@@ -106,8 +106,8 @@ def _show_load_status() -> None:
 
 
 with st.container(horizontal_alignment="center"), st.container(width=960, gap="medium"):
-    with st.container(gap="small"):
-        st.markdown("**LogLens**", text_alignment="center")
+    with st.container(gap="small", key="loglens_hero"):
+        st.markdown("`HTTP log analytics · Machine learning`", text_alignment="center")
         st.title("See beyond the logs.", anchor=False, text_alignment="center")
         st.markdown(
             "Turn raw server logs into meaningful insights. Understand traffic, "
@@ -115,7 +115,8 @@ with st.container(horizontal_alignment="center"), st.container(width=960, gap="m
             text_alignment="center",
         )
 
-    upload_column, preview_column = st.columns([1.2, 1], gap="small", border=True)
+    intake = st.container(key="home_intake")
+    upload_column, preview_column = intake.columns([1.2, 1], gap="small", border=True)
     with upload_column:
         upload = st.file_uploader(
             "Drop your access log here",
@@ -125,23 +126,24 @@ with st.container(horizontal_alignment="center"), st.container(width=960, gap="m
             on_change=_queue_upload,
         )
         st.caption("Apache or Nginx Common and Combined logs, compatible NASA HTTP logs, or structured CSV.")
-        load_demo = st.button("Try demo dataset", key="load_demo", icon=":material/arrow_forward:")
+        load_demo = st.button("Try demo dataset", key="load_demo", type="tertiary", icon=":material/arrow_forward:")
 
     with preview_column:
         st.markdown("**`example_access.log`**")
-        st.code(EXAMPLE_LOG, language=None, wrap_lines=True)
+        st.code(EXAMPLE_LOG, language="text", wrap_lines=True)
         st.caption("Illustrative, abbreviated records.")
 
     _process_selection(upload, load_demo)
     _show_load_status()
 
-    st.subheader("How it works", anchor=False)
+    st.subheader("How it works", anchor=False, divider=True)
     steps = [
         ("Parse", "Structure raw HTTP access logs into a usable dataset."),
         ("Analyze", "Explore server activity, response codes and request patterns."),
         ("Detect", "Find unusual behavior in historical traffic with machine learning."),
     ]
-    for column, (label, description) in zip(st.columns(3, border=True), steps, strict=True):
+    workflow = st.container(key="home_workflow")
+    for column, (label, description) in zip(workflow.columns(3, border=True), steps, strict=True):
         with column:
             st.markdown(f"**{label}**")
             st.write(description)

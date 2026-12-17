@@ -121,8 +121,8 @@ def _plot(figure: go.Figure, key: str, alt: str) -> None:
 
 
 def _show_clusters(result: DetectionResult) -> None:
-    with st.container(border=True):
-        st.subheader("Behavior clusters", anchor=False)
+    with st.container(border=True, key="panel_behavior_clusters"):
+        st.subheader("Behavior clusters", anchor=False, icon=":material/scatter_plot:")
         clusters = result["clusters"]
         projection, ratios = clusters["projection"], clusters["explained_variance_ratio"]
         if projection is None or ratios is None:
@@ -166,7 +166,7 @@ def _show_investigation(window: pd.Series, related: pd.DataFrame) -> None:
 
 
 def _show_tables(flagged: pd.DataFrame, metric: str, related: pd.DataFrame | None) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key="panel_detected_anomalies"):
         st.subheader("Detected anomalies", anchor=False)
         if flagged.empty:
             st.info("This run flagged no windows.")
@@ -186,7 +186,7 @@ def _show_tables(flagged: pd.DataFrame, metric: str, related: pd.DataFrame | Non
             },
         )
     if related is not None:
-        with st.container(border=True):
+        with st.container(border=True, key="panel_related_requests"):
             st.subheader("Related requests", anchor=False)
             st.caption(f"{len(related):,} original normalized requests in the selected window")
             st.dataframe(
@@ -209,10 +209,11 @@ def _show_results(result: DetectionResult, requests: pd.DataFrame) -> None:
     flagged_col.metric("Flagged windows", f"{count:,}", border=True)
     pct_col.metric("Percentage flagged", f"{count / analyzed:.2%}", border=True)
 
-    timeline, investigation = st.columns([2, 1], border=True)
+    overview = st.container(key="anomalies_overview")
+    timeline, investigation = overview.columns([2, 1], border=True)
     selected, related = None, None
     with investigation:
-        st.subheader("Investigation", anchor=False)
+        st.subheader("Investigation", anchor=False, icon=":material/search:")
         if flagged.empty:
             st.caption("A flagged window will appear here when one is available.")
         else:
@@ -223,7 +224,7 @@ def _show_results(result: DetectionResult, requests: pd.DataFrame) -> None:
             related = requests_in_window(requests, selected)
             _show_investigation(flagged.loc[selected], related)
     with timeline:
-        st.subheader("Anomaly timeline", anchor=False)
+        st.subheader("Anomaly timeline", anchor=False, icon=":material/show_chart:")
         metric = st.selectbox(
             "Timeline metric", TIMELINE_METRICS, format_func=FEATURE_LABELS.__getitem__, key="anomaly_metric",
             required=True,
@@ -263,8 +264,11 @@ def _render() -> None:
     dataset = st.session_state.get("dataset")
     if dataset is None or dataset["frame"].empty:
         st.session_state.pop("ml_results", None)
-        with st.container(border=True, height=210, horizontal_alignment="center", vertical_alignment="center"):
-            st.subheader("No dataset loaded", anchor=False, text_alignment="center")
+        with st.container(
+            key="panel_anomalies_empty", border=True, height=210,
+            horizontal_alignment="center", vertical_alignment="center",
+        ):
+            st.subheader("No dataset loaded", anchor=False, text_alignment="center", icon=":material/database:")
             st.markdown("Upload a supported access log or try the demo dataset.", text_alignment="center")
             if st.button("Return to Home", type="primary"):
                 st.switch_page("views/home.py")
@@ -273,7 +277,7 @@ def _render() -> None:
     requests = dataset["frame"]
     metadata, report = dataset["metadata"], dataset["report"]
     first, last = requests["timestamp"].min(), requests["timestamp"].max()
-    with st.container(border=True):
+    with st.container(border=True, key="panel_anomalies_dataset"):
         filename, time_range, change_file = st.columns([3, 3, 1.4], vertical_alignment="center")
         filename.text(metadata["name"])
         filename.caption(

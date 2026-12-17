@@ -1,8 +1,6 @@
 # LogLens assets
 
-- `logos/` — SVG wordmarks and marks in Rosé Pine Dawn (light) and Ristretto (dark), the 32 × 32 SVG favicon, and the archived starter PNG.
+- `logos/` — SVG wordmarks and marks in Rosé Pine Dawn (light) and Ristretto (dark), the adaptive header wordmark, and the 32 × 32 SVG favicon.
 - `icons/` — standalone SVG exports of the interface’s outline icons, using `currentColor`.
-- `fonts/` — self-hosted Latin WOFF2 files for IBM Plex Sans and JetBrains Mono, with their SIL Open Font Licenses.
-- `screenshots/` — full-page PNGs for Home, Analytics and Anomalies in both themes. Dashboard captures use the synthetic demo CSV, not uploaded logs.
-
-Files in this folder are served at `/assets/`.
+- [`static/fonts/`](../static/fonts/) contains the self-hosted WOFF2 files and SIL Open Font Licenses. Streamlit serves the fonts from `app/static/fonts/`.
+- [`docs/design-reference/`](../docs/design-reference/) contains the Figma reference screenshots for all three pages in both themes.

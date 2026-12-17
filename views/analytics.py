@@ -65,9 +65,10 @@ def _plot(figure: go.Figure, *, key: str, height: int, alt: str) -> None:
 
 
 def _show_charts(requests: pd.DataFrame, endpoints: pd.DataFrame) -> None:
-    activity_column, status_column = st.columns([2, 1], border=True)
+    charts = st.container(key="analytics_charts")
+    activity_column, status_column = charts.columns([2, 1], border=True)
     with activity_column:
-        st.subheader("Request activity", anchor=False)
+        st.subheader("Request activity", anchor=False, icon=":material/show_chart:")
         frequency, interval = _activity_interval(requests)
         st.caption(f"Request counts per {interval}")
         counts = request_counts_over_time(requests, frequency=frequency)
@@ -83,7 +84,7 @@ def _show_charts(requests: pd.DataFrame, endpoints: pd.DataFrame) -> None:
         _plot(activity, key="request_activity", height=280, alt="Line chart of request counts over time in UTC")
 
     with status_column:
-        st.subheader("HTTP status mix", anchor=False)
+        st.subheader("HTTP status mix", anchor=False, icon=":material/donut_large:")
         st.caption("Share of filtered responses")
         status = status_class_distribution(requests)
         mix = go.Figure(go.Pie(
@@ -94,11 +95,11 @@ def _show_charts(requests: pd.DataFrame, endpoints: pd.DataFrame) -> None:
             textinfo="none",
             hovertemplate="%{label}<br>%{value:,d} responses (%{percent})<extra></extra>",
         ))
-        mix.update_layout(legend=dict(orientation="h", x=0, y=-0.08))
+        mix.update_layout(legend=dict(orientation="h", x=0, y=-0.08, font=dict(size=12)))
         mix.add_annotation(text=f"{status['request_count'].sum():,}", x=0.5, y=0.5, showarrow=False)
         _plot(mix, key="status_mix", height=280, alt="Donut chart of responses by HTTP status class")
 
-    with st.container(border=True):
+    with st.container(border=True, key="panel_top_endpoints"):
         st.subheader("Top endpoints", anchor=False)
         top = endpoints.head(5)
         ranking = go.Figure(go.Bar(
@@ -108,12 +109,12 @@ def _show_charts(requests: pd.DataFrame, endpoints: pd.DataFrame) -> None:
             hovertemplate="%{y}<br>%{x:,d} requests<extra></extra>",
         ))
         ranking.update_xaxes(title_text="Requests", rangemode="tozero")
-        ranking.update_yaxes(autorange="reversed", type="category")
+        ranking.update_yaxes(autorange="reversed", type="category", automargin=True)
         _plot(ranking, key="top_endpoints", height=250, alt="Horizontal bar chart of the five busiest paths")
 
 
 def _show_tables(requests: pd.DataFrame, endpoints: pd.DataFrame) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key="panel_endpoint_statistics"):
         st.subheader("Endpoint statistics", anchor=False)
         st.dataframe(
             endpoints, hide_index=True, height=290,
@@ -126,7 +127,7 @@ def _show_tables(requests: pd.DataFrame, endpoints: pd.DataFrame) -> None:
             },
         )
 
-    with st.container(border=True):
+    with st.container(border=True, key="panel_parsed_logs"):
         st.subheader("Parsed logs", anchor=False)
         durations = requests.get("duration_ms")
         has_duration = durations is not None and durations.notna().any()
@@ -149,8 +150,11 @@ def _render() -> None:
     heading.title("Server analytics", anchor=False)
     heading.write("Explore request activity, HTTP responses and endpoint statistics.")
     if dataset is None or dataset["frame"].empty:
-        with st.container(border=True, height=210, horizontal_alignment="center", vertical_alignment="center"):
-            st.subheader("No dataset loaded", anchor=False, text_alignment="center")
+        with st.container(
+            key="panel_analytics_empty", border=True, height=210,
+            horizontal_alignment="center", vertical_alignment="center",
+        ):
+            st.subheader("No dataset loaded", anchor=False, text_alignment="center", icon=":material/database:")
             st.markdown("Upload a supported access log or try the demo dataset.", text_alignment="center")
             if st.button("Return to Home", type="primary"):
                 st.switch_page("views/home.py")
@@ -159,7 +163,7 @@ def _render() -> None:
     requests = dataset["frame"]
     metadata, report = dataset["metadata"], dataset["report"]
     first, last = requests["timestamp"].min(), requests["timestamp"].max()
-    with st.container(border=True):
+    with st.container(border=True, key="panel_analytics_dataset"):
         filename, time_range, change_file = st.columns([3, 3, 1.4], vertical_alignment="center")
         filename.text(metadata["name"])
         filename.caption(

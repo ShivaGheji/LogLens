@@ -1,3 +1,79 @@
 [server]
 headless = true
 maxUploadSize = 25
+enableStaticServing = true
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+font = "IBM Plex Sans, sans-serif"
+headingFont = "JetBrains Mono, monospace"
+codeFont = "JetBrains Mono, monospace"
+baseFontSize = 15
+headingFontSizes = ["2rem", "1.55rem", "1.35rem"]
+headingFontWeights = [700, 600, 600]
+metricValueFontSize = "2rem"
+metricValueFontWeight = 600
+codeFontSize = "0.86rem"
+baseRadius = "6px"
+buttonRadius = "6px"
+paddingTop = "2rem"
+paddingBottom = "2rem"
+showWidgetBorder = true
+linkUnderline = true
+# Shared series colors keep an already-open Plotly chart readable after a theme switch.
+chartCategoricalColors = [
+    "#427E8A", "#527C65", "#856F99", "#A17127", "#B25070",
+    "#547890", "#7E715E", "#677784", "#8A6C87", "#668A72",
+]
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans.woff2"
+weight = "100 700"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono.woff2"
+weight = "400 800"
+style = "normal"
+
+# Rosé Pine Dawn
+[theme.light]
+primaryColor = "#286983"
+backgroundColor = "#FAF4ED"
+secondaryBackgroundColor = "#F2E9E1"
+textColor = "#575279"
+linkColor = "#286983"
+borderColor = "#DFD5CC"
+dataframeBorderColor = "#DFD5CC"
+dataframeHeaderBackgroundColor = "#F2E9E1"
+dataframeHeaderTextColor = "#575279"
+codeBackgroundColor = "#F2E9E1"
+codeTextColor = "#575279"
+blueColor = "#286983"
+greenColor = "#507454"
+yellowColor = "#986514"
+redColor = "#B4637A"
+violetColor = "#907AA9"
+
+# Ristretto
+[theme.dark]
+primaryColor = "#F38D70"
+backgroundColor = "#2C2525"
+secondaryBackgroundColor = "#3D2F2A"
+textColor = "#E6D9DB"
+linkColor = "#F38D70"
+borderColor = "#514343"
+dataframeBorderColor = "#514343"
+dataframeHeaderBackgroundColor = "#3D2F2A"
+dataframeHeaderTextColor = "#E6D9DB"
+codeBackgroundColor = "#3D2F2A"
+codeTextColor = "#E6D9DB"
+blueColor = "#85DACC"
+greenColor = "#ADDA78"
+yellowColor = "#F9CC6C"
+redColor = "#FD6883"
+violetColor = "#A8A9EB"
