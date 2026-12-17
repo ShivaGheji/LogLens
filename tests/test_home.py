@@ -104,3 +104,21 @@ def test_oversized_upload_is_rejected_before_parsing():
     assert not app.exception
     assert app.error[0].value == "Choose a file that is 25 MB or smaller."
     assert "dataset" not in app.session_state
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "mime_type", "message"),
+    [
+        ("invalid_utf8.log", b"\xff\xfeinvalid", "text/plain", "UTF-8"),
+        ("unsupported_content.log", b'{"a": 1}\n', "text/plain", "no valid requests"),
+        ("header_only.csv", b"timestamp,method,path,status_code,response_bytes\n", "text/csv", "no valid requests"),
+    ],
+)
+def test_invalid_encoding_content_and_empty_csv_report_errors(filename, content, mime_type, message):
+    app = AppTest.from_file(APP).run()
+    app.button(key="load_demo").click().run()
+    app.file_uploader(key="home_upload").set_value((filename, content, mime_type)).run()
+
+    assert not app.exception
+    assert message in app.error[0].value
+    assert app.session_state["dataset"]["metadata"]["source"] == "demo"

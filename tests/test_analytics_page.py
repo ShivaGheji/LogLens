@@ -117,3 +117,23 @@ def test_analytics_without_a_dataset_links_back_home():
     assert not app.metric
     app.button[0].click().run()
     assert app.title[0].value == "See beyond the logs."
+
+
+def test_missing_bytes_shows_dash_and_switching_datasets_resets_filters():
+    no_bytes = b"timestamp,method,path,status_code,response_bytes,duration_ms\n2025-07-01T00:00:00Z,GET,/ok,200,,\n"
+    app = AppTest.from_file(APP).run()
+    app.file_uploader(key="home_upload").set_value(("nobytes.csv", no_bytes, "text/csv")).run()
+    app.button(key="continue_analytics").click().run()
+
+    assert not app.exception
+    assert _metrics(app)["Known response bytes"] == "—"
+    assert json.loads(app.dataframe[1].proto.columns)["duration_ms"]["hidden"] is True
+    app.date_input(key="analytics_start").set_value(date(2025, 7, 1)).run()
+    app.selectbox(key="analytics_method").select("GET").run()
+
+    app.switch_page("views/home.py").run()
+    app.button(key="load_demo").click().run()
+    app.button(key="continue_analytics").click().run()
+
+    assert not app.exception
+    assert _metrics(app)["Total requests"] == "8,836"

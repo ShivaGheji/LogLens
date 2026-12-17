@@ -178,3 +178,20 @@ def test_analytics_leave_input_unchanged(requests):
     top_endpoints(requests)
 
     pd.testing.assert_frame_equal(requests, original)
+
+
+def test_filter_logs_rejects_unparseable_date_string(requests):
+    with pytest.raises(ValueError):
+        filter_logs(requests, start="not-a-date")
+
+
+def test_endpoint_statistics_breaks_ties_alphabetically(requests):
+    tied = requests.iloc[[2, 4]].assign(
+        path=pd.array(["/zeta", "/alpha"], dtype="string"),
+        status_code=pd.array([200, 500], dtype="Int64"),
+    )
+    stats = endpoint_statistics(tied)
+
+    assert stats["path"].tolist() == ["/alpha", "/zeta"]
+    assert stats["request_count"].tolist() == [1, 1]
+    assert stats["error_rate"].tolist() == [1.0, 0.0]

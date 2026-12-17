@@ -210,3 +210,28 @@ def test_nasa_demo_is_parsable_and_sanitized():
     assert frame["response_bytes"].isna().sum() == 94
     assert frame["path"].str.fullmatch(r"/endpoint/[0-9]{4}").all()
     assert frame["path"].nunique() == 752
+
+
+def test_access_log_handles_bom_and_crlf_line_endings():
+    text = f"\ufeff{COMMON}\r\n{COMMON.replace('/items', '/next')}\r\n"
+    frame, report = parse_logs(text, "windows.log")
+
+    assert report == {"total_records": 2, "valid_records": 2, "rejected_records": 0, "rejections": []}
+    assert frame["path"].tolist() == ["/items", "/next"]
+
+
+@pytest.mark.parametrize(
+    ("method", "target", "reason"),
+    [
+        ("CONNECT", "internal.example:0", "request target"),
+        ("CONNECT", "internal.example:65536", "request target"),
+        ("GET", "internal.example:443", "request target"),
+    ],
+)
+def test_invalid_connect_or_authority_targets_are_rejected(method, target, reason):
+    text = f"{CSV_HEADER}\n2025-02-01T08:00:00Z,{method},{target},200,0"
+    frame, report = parse_logs(text, "access.csv")
+
+    assert frame.empty
+    assert report["rejected_records"] == 1
+    assert reason in report["rejections"][0]["reason"]

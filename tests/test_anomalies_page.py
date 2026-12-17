@@ -213,3 +213,23 @@ def test_missing_dataset_can_return_home():
     assert not app.metric
     app.button[0].click().run()
     assert app.title[0].value == "See beyond the logs."
+
+
+def test_duration_dataset_runs_detection_and_shows_durations():
+    rows = []
+    for window in range(12):
+        count = 30 if window == 11 else 6
+        duration = 800 if window == 11 else 40
+        for request in range(count):
+            stamp = START + pd.Timedelta(minutes=5 * window, seconds=request)
+            rows.append(f"{stamp.isoformat()},GET,/api,200,256,{duration + request}\n")
+    csv_bytes = ("timestamp,method,path,status_code,response_bytes,duration_ms\n" + "".join(rows)).encode()
+
+    app = _upload(AppTest.from_file(APP).run(), csv_bytes)
+    app.button(key="run_detection").click().run()
+
+    assert not app.exception
+    assert _metrics(app)["Analyzed windows"] == "12"
+    assert int(_metrics(app)["Flagged windows"]) >= 1
+    assert "duration_ms" in app.dataframe[1].value.columns
+    assert any("duration" in item.value.lower() for item in app.markdown)

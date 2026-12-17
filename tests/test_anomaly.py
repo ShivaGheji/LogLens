@@ -230,3 +230,20 @@ def test_investigation_keeps_each_flagged_window_even_without_a_substantial_chan
     assert observations.index.tolist() == [START]
     assert observations.at[START, "differing_features"] == ()
     assert "baseline threshold" in observations.at[START, "observation"]
+
+
+def test_anomaly_engine_validates_parameters_timestamps_and_flag_alignment(synthetic_requests):
+    windows = aggregate_windows(synthetic_requests)
+    with pytest.raises(ValueError, match="at least one cluster"):
+        cluster_windows(windows, n_clusters=0)
+    with pytest.raises(ValueError, match="between 0 and 100"):
+        cluster_windows(windows, distance_percentile=101)
+    with pytest.raises(ValueError, match="one anomaly flag per time window"):
+        describe_anomalies(windows, pd.Series([True], index=[START]), calculate_baseline(windows))
+    with pytest.raises(ValueError, match="valid window start"):
+        requests_in_window(synthetic_requests, "NaT")
+
+    missing_timestamp = synthetic_requests.iloc[:2].copy()
+    missing_timestamp.loc[0, "timestamp"] = pd.NaT
+    with pytest.raises(ValueError, match="needs a timestamp"):
+        aggregate_windows(missing_timestamp)
