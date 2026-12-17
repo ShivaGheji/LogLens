@@ -11,7 +11,6 @@ from urllib.parse import urlsplit
 
 import pandas as pd
 
-
 REQUIRED_DTYPES = {
     "timestamp": "datetime64[us, UTC]",
     "method": "string",
@@ -22,9 +21,9 @@ REQUIRED_DTYPES = {
 
 # Common ends at the byte count. Combined adds two quoted fields.
 ACCESS_LOG = re.compile(
-    r'\S+\s+\S+\s+\S+\s+\[(?P<timestamp>[^\]]+)\]\s+'
+    r"\S+\s+\S+\s+\S+\s+\[(?P<timestamp>[^\]]+)\]\s+"
     r'"(?P<request>(?:[^"\\]|\\.)*)"\s+'
-    r'(?P<status_code>\S+)\s+(?P<response_bytes>\S+)'
+    r"(?P<status_code>\S+)\s+(?P<response_bytes>\S+)"
     r'(?:\s+"(?:[^"\\]|\\.)*"\s+"(?:[^"\\]|\\.)*")?'
 )
 ACCESS_TIMESTAMP = re.compile(
@@ -37,7 +36,23 @@ CSV_TIMESTAMP = re.compile(
 )
 MONTH_NUMBERS = {
     month: number
-    for number, month in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)
+    for number, month in enumerate(
+        [
+            "jan",
+            "feb",
+            "mar",
+            "apr",
+            "may",
+            "jun",
+            "jul",
+            "aug",
+            "sep",
+            "oct",
+            "nov",
+            "dec",
+        ],
+        1,
+    )
 }
 HTTP_METHOD = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 HTTP_VERSION = re.compile(r"HTTP/[0-9]+(?:\.[0-9]+)?")
@@ -67,7 +82,9 @@ def parse_logs(text: str, filename: str) -> tuple[pd.DataFrame, ParseReport]:
     """Parse decoded .log, .txt or .csv content, reporting invalid records."""
     suffix = Path(filename).suffix.lower()
     if suffix not in {".log", ".txt", ".csv"}:
-        raise ValueError("Unsupported file format. Use a .log or .txt access log, or a structured .csv file.")
+        raise ValueError(
+            "Unsupported file format. Use a .log or .txt access log, or a structured .csv file."
+        )
 
     text = text.removeprefix("\ufeff")
     if not text.strip():
@@ -80,10 +97,14 @@ def parse_logs(text: str, filename: str) -> tuple[pd.DataFrame, ParseReport]:
         _, header = next(lines)
         csv_columns = _csv_row(header)
         if not all(csv_columns) or len(csv_columns) != len(set(csv_columns)):
-            raise ValueError("Invalid CSV header. Column names must be non-empty and unique.")
+            raise ValueError(
+                "Invalid CSV header. Column names must be non-empty and unique."
+            )
         missing = sorted(REQUIRED_DTYPES.keys() - set(csv_columns))
         if missing:
-            raise ValueError(f"Invalid CSV header. Missing required columns: {', '.join(missing)}.")
+            raise ValueError(
+                f"Invalid CSV header. Missing required columns: {', '.join(missing)}."
+            )
         if "duration_ms" in csv_columns:
             dtypes["duration_ms"] = "Float64"
 
@@ -98,17 +119,21 @@ def parse_logs(text: str, filename: str) -> tuple[pd.DataFrame, ParseReport]:
             else:
                 row = _csv_row(line)
                 if len(row) != len(csv_columns):
-                    raise ValueError(f"Expected {len(csv_columns)} CSV fields but found {len(row)}.")
+                    raise ValueError(
+                        f"Expected {len(csv_columns)} CSV fields but found {len(row)}."
+                    )
                 fields = dict(zip(csv_columns, row, strict=True))
             records.append(_normalize_record(fields, is_csv=csv_columns is not None))
         except ValueError as error:
             rejections.append({"line_number": line_number, "reason": str(error)})
 
     # Building typed columns directly keeps large byte counts exact when other rows are missing them.
-    frame = pd.DataFrame({
-        column: pd.Series([record[column] for record in records], dtype=dtype)
-        for column, dtype in dtypes.items()
-    })
+    frame = pd.DataFrame(
+        {
+            column: pd.Series([record[column] for record in records], dtype=dtype)
+            for column, dtype in dtypes.items()
+        }
+    )
     report: ParseReport = {
         "total_records": len(records) + len(rejections),
         "valid_records": len(records),
@@ -122,7 +147,9 @@ def _csv_row(line: str) -> list[str]:
     try:
         return [value.strip() for value in next(csv.reader([line], strict=True))]
     except csv.Error as error:
-        raise ValueError("Malformed CSV quoting or field. Each record must be on one line.") from error
+        raise ValueError(
+            "Malformed CSV quoting or field. Each record must be on one line."
+        ) from error
 
 
 def _access_fields(line: str) -> dict[str, str]:
@@ -137,7 +164,9 @@ def _access_fields(line: str) -> dict[str, str]:
     elif len(request) == 2 and request[0] == "GET":
         fields["method"], fields["path"] = request
     else:
-        raise ValueError("Invalid HTTP request line. Expected a method, target and HTTP version.")
+        raise ValueError(
+            "Invalid HTTP request line. Expected a method, target and HTTP version."
+        )
     return fields
 
 
@@ -149,8 +178,14 @@ def _normalize_record(fields: dict[str, str], *, is_csv: bool) -> dict[str, obje
 
     path = _endpoint_path(fields["path"], method)
     status = fields["status_code"]
-    if len(status) != 3 or not UNSIGNED_INTEGER.fullmatch(status) or not 100 <= int(status) <= 599:
-        raise ValueError("Invalid HTTP status code. Expected an integer from 100 to 599.")
+    if (
+        len(status) != 3
+        or not UNSIGNED_INTEGER.fullmatch(status)
+        or not 100 <= int(status) <= 599
+    ):
+        raise ValueError(
+            "Invalid HTTP status code. Expected an integer from 100 to 599."
+        )
 
     record: dict[str, object] = {
         "timestamp": timestamp,
@@ -181,12 +216,16 @@ def _parse_timestamp(value: str, *, is_csv: bool) -> datetime:
             return timestamp.replace(tzinfo=UTC)
         return timestamp.astimezone(UTC)
     except (ValueError, OverflowError) as error:
-        raise ValueError("Invalid timestamp. Check the calendar date, time and UTC offset.") from error
+        raise ValueError(
+            "Invalid timestamp. Check the calendar date, time and UTC offset."
+        ) from error
 
 
 def _endpoint_path(target: str, method: str) -> str:
     if re.search(r"\s|[\x00-\x1f\x7f]", target):
-        raise ValueError("Invalid request target. Whitespace and control characters are unsupported.")
+        raise ValueError(
+            "Invalid request target. Whitespace and control characters are unsupported."
+        )
     if target == "*":
         return target
     if target.startswith("/"):
@@ -202,14 +241,18 @@ def _endpoint_path(target: str, method: str) -> str:
         match = AUTHORITY.fullmatch(target)
         if match and 1 <= int(match[1]) <= 65535:
             return "[authority]"
-    raise ValueError("Invalid request target. Expected an HTTP path, URL, asterisk or CONNECT authority.")
+    raise ValueError(
+        "Invalid request target. Expected an HTTP path, URL, asterisk or CONNECT authority."
+    )
 
 
 def _response_bytes(value: str) -> int | None:
     if value in {"", "-"}:
         return None
     if UNSIGNED_INTEGER.fullmatch(value) is None:
-        raise ValueError("Invalid response bytes. Expected a non-negative integer or a missing value.")
+        raise ValueError(
+            "Invalid response bytes. Expected a non-negative integer or a missing value."
+        )
 
     digits = value.lstrip("0") or "0"
     if len(digits) > len(MAX_RESPONSE_BYTES) or (
@@ -226,4 +269,6 @@ def _duration(value: str) -> float | None:
         duration = float(value)
         if math.isfinite(duration) and duration >= 0:
             return duration
-    raise ValueError("Invalid duration_ms. Expected a finite non-negative number or a missing value.")
+    raise ValueError(
+        "Invalid duration_ms. Expected a finite non-negative number or a missing value."
+    )

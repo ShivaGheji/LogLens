@@ -17,13 +17,25 @@ from core.analytics import (
 def requests() -> pd.DataFrame:
     minutes = [0, 1, 2, 5, 6, 16, 17, 18]
     paths = ["/api", "/api", "/home", "/api", "/upload", "/home", "/upload", "/gone"]
-    return pd.DataFrame({
-        "timestamp": pd.to_datetime([f"2025-07-01T00:{minute:02}:00Z" for minute in minutes], utc=True),
-        "method": pd.array(["GET", "GET", "GET", "POST", "POST", "GET", "HEAD", "GET"], dtype="string"),
-        "path": pd.array(paths, dtype="string"),
-        "status_code": pd.array([200, 404, 200, 503, 302, 500, 101, 499], dtype="Int64"),
-        "response_bytes": pd.array([100, None, 50, 25, 0, None, 5, 20], dtype="Int64"),
-    }, index=[80, 12, 33, 24, 51, 60, 70, 87])
+    return pd.DataFrame(
+        {
+            "timestamp": pd.to_datetime(
+                [f"2025-07-01T00:{minute:02}:00Z" for minute in minutes], utc=True
+            ),
+            "method": pd.array(
+                ["GET", "GET", "GET", "POST", "POST", "GET", "HEAD", "GET"],
+                dtype="string",
+            ),
+            "path": pd.array(paths, dtype="string"),
+            "status_code": pd.array(
+                [200, 404, 200, 503, 302, 500, 101, 499], dtype="Int64"
+            ),
+            "response_bytes": pd.array(
+                [100, None, 50, 25, 0, None, 5, 20], dtype="Int64"
+            ),
+        },
+        index=[80, 12, 33, 24, 51, 60, 70, 87],
+    )
 
 
 def test_filters_combine_and_compare_timestamps_in_utc(requests):
@@ -39,14 +51,22 @@ def test_filters_combine_and_compare_timestamps_in_utc(requests):
 
 
 def test_date_bounds_include_full_utc_days(requests):
-    sample = requests.iloc[:4].assign(timestamp=pd.to_datetime([
-        "2025-06-30T23:59:59Z",
-        "2025-07-01T00:00:00Z",
-        "2025-07-01T23:59:59.999999Z",
-        "2025-07-02T00:00:00Z",
-    ], format="ISO8601", utc=True))
+    sample = requests.iloc[:4].assign(
+        timestamp=pd.to_datetime(
+            [
+                "2025-06-30T23:59:59Z",
+                "2025-07-01T00:00:00Z",
+                "2025-07-01T23:59:59.999999Z",
+                "2025-07-02T00:00:00Z",
+            ],
+            format="ISO8601",
+            utc=True,
+        )
+    )
 
-    assert filter_logs(sample, start=date(2025, 7, 1), end="2025-07-01").index.tolist() == [12, 33]
+    assert filter_logs(
+        sample, start=date(2025, 7, 1), end="2025-07-01"
+    ).index.tolist() == [12, 33]
     assert filter_logs(sample, end=date(2025, 7, 1)).index.tolist() == [80, 12, 33]
     assert filter_logs(sample, start="2025-07-01").index.tolist() == [12, 33, 24]
     assert filter_logs(sample, end="2025-07-01T00:00:00Z").index.tolist() == [80, 12]
@@ -82,7 +102,9 @@ def test_kpis(requests):
 
 
 def test_byte_sum_is_exact_above_signed_64_bit_total(requests):
-    sample = requests.iloc[:3].assign(response_bytes=pd.array([2**63 - 1, 5, None], dtype="Int64"))
+    sample = requests.iloc[:3].assign(
+        response_bytes=pd.array([2**63 - 1, 5, None], dtype="Int64")
+    )
 
     assert calculate_kpis(sample)["total_known_response_bytes"] == 2**63 + 4
 
@@ -107,7 +129,13 @@ def test_status_class_distribution(requests):
 def test_endpoint_statistics_and_top_endpoints(requests):
     stats = endpoint_statistics(requests.iloc[::-1])
 
-    assert stats.columns.tolist() == ["path", "request_count", "client_errors", "server_errors", "error_rate"]
+    assert stats.columns.tolist() == [
+        "path",
+        "request_count",
+        "client_errors",
+        "server_errors",
+        "error_rate",
+    ]
     assert stats["path"].tolist() == ["/api", "/home", "/upload", "/gone"]
     assert stats["request_count"].tolist() == [3, 2, 2, 1]
     assert stats["client_errors"].tolist() == [1, 0, 0, 1]
@@ -139,7 +167,13 @@ def test_missing_values_do_not_turn_into_errors_or_known_bytes(requests):
     }
     assert request_counts_over_time(sample)["request_count"].tolist() == [1]
     assert request_counts_over_time(sample.iloc[:1]).empty
-    assert status_class_distribution(sample)["request_count"].tolist() == [0, 0, 0, 1, 0]
+    assert status_class_distribution(sample)["request_count"].tolist() == [
+        0,
+        0,
+        0,
+        1,
+        0,
+    ]
     assert endpoint_statistics(sample)["error_rate"].tolist() == [0.5]
     assert filter_logs(sample, status_class="4xx").index.tolist() == [12]
 
@@ -161,7 +195,13 @@ def test_empty_filters_return_stable_analytics_shapes(requests):
     assert status_class_distribution(empty)["request_count"].tolist() == [0, 0, 0, 0, 0]
     stats = endpoint_statistics(empty)
     assert stats.empty
-    assert stats.columns.tolist() == ["path", "request_count", "client_errors", "server_errors", "error_rate"]
+    assert stats.columns.tolist() == [
+        "path",
+        "request_count",
+        "client_errors",
+        "server_errors",
+        "error_rate",
+    ]
     top = top_endpoints(empty)
     assert top.empty
     assert top.columns.tolist() == ["path", "request_count"]

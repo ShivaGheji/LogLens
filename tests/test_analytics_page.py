@@ -7,7 +7,6 @@ from streamlit.testing.v1 import AppTest
 
 from core.parser import parse_logs
 
-
 APP = Path(__file__).resolve().parents[1] / "app.py"
 CSV = b"""timestamp,method,path,status_code,response_bytes,duration_ms
 2025-07-01T00:00:00Z,GET,/alpha?token=private,200,100,30
@@ -22,7 +21,9 @@ bad row
 
 def _load_analytics() -> AppTest:
     app = AppTest.from_file(APP).run()
-    app.file_uploader(key="home_upload").set_value(("traffic.csv", CSV, "text/csv")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("traffic.csv", CSV, "text/csv")
+    ).run()
     app.button(key="continue_analytics").click().run()
     assert not app.exception
     return app
@@ -33,7 +34,9 @@ def _metrics(app: AppTest) -> dict[str, str]:
 
 
 def _chart_traces(app: AppTest) -> list[dict]:
-    return [json.loads(chart.proto.spec)["data"][0] for chart in app.get("plotly_chart")]
+    return [
+        json.loads(chart.proto.spec)["data"][0] for chart in app.get("plotly_chart")
+    ]
 
 
 def test_filters_update_metrics_charts_tables_and_csv(monkeypatch):
@@ -48,9 +51,15 @@ def test_filters_update_metrics_charts_tables_and_csv(monkeypatch):
     app = _load_analytics()
     assert app.text[0].value == "traffic.csv"
     assert any("6 valid · 1 rejected" in line.value for line in app.caption)
-    assert any("2025-07-01 00:00:00 → 2025-07-02 00:10:00" in line.value for line in app.markdown)
+    assert any(
+        "2025-07-01 00:00:00 → 2025-07-02 00:10:00" in line.value
+        for line in app.markdown
+    )
     assert _metrics(app) == {
-        "Total requests": "6", "HTTP errors": "3", "Error rate": "50.00%", "Known response bytes": "200 B",
+        "Total requests": "6",
+        "HTTP errors": "3",
+        "Error rate": "50.00%",
+        "Known response bytes": "200 B",
     }
     activity, status, ranking = _chart_traces(app)
     assert sum(activity["y"]) == 6
@@ -67,7 +76,10 @@ def test_filters_update_metrics_charts_tables_and_csv(monkeypatch):
 
     assert not app.exception
     assert _metrics(app) == {
-        "Total requests": "2", "HTTP errors": "2", "Error rate": "100.00%", "Known response bytes": "5 B",
+        "Total requests": "2",
+        "HTTP errors": "2",
+        "Error rate": "100.00%",
+        "Known response bytes": "5 B",
     }
     activity, status, ranking = _chart_traces(app)
     assert activity["y"] == [2]
@@ -122,7 +134,9 @@ def test_analytics_without_a_dataset_links_back_home():
 def test_missing_bytes_shows_dash_and_switching_datasets_resets_filters():
     no_bytes = b"timestamp,method,path,status_code,response_bytes,duration_ms\n2025-07-01T00:00:00Z,GET,/ok,200,,\n"
     app = AppTest.from_file(APP).run()
-    app.file_uploader(key="home_upload").set_value(("nobytes.csv", no_bytes, "text/csv")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("nobytes.csv", no_bytes, "text/csv")
+    ).run()
     app.button(key="continue_analytics").click().run()
 
     assert not app.exception

@@ -3,9 +3,10 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-
 APP = Path(__file__).resolve().parents[1] / "app.py"
-COMMON_LOG = b'192.0.2.1 - - [01/Jul/2025:00:00:01 +0000] "GET /health HTTP/1.1" 200 10\n'
+COMMON_LOG = (
+    b'192.0.2.1 - - [01/Jul/2025:00:00:01 +0000] "GET /health HTTP/1.1" 200 10\n'
+)
 CSV_LOG = b"timestamp,method,path,status_code,response_bytes\n2025-07-01T00:00:01Z,GET,/health,200,10\n"
 
 
@@ -28,14 +29,20 @@ def test_native_uploader_loads_supported_files(filename, content, mime_type):
     assert not app.exception
     assert app.success[0].value == "Loaded 1 of 1 records."
     dataset = app.session_state["dataset"]
-    assert dataset["metadata"] == {"name": filename, "size_bytes": len(content), "source": "upload"}
+    assert dataset["metadata"] == {
+        "name": filename,
+        "size_bytes": len(content),
+        "source": "upload",
+    }
     assert dataset["frame"]["path"].tolist() == ["/health"]
     assert dataset["report"]["rejected_records"] == 0
 
 
 def test_partial_upload_shows_report_and_survives_navigation():
     app = AppTest.from_file(APP).run()
-    app.file_uploader(key="home_upload").set_value(("mixed.log", COMMON_LOG + b"bad line\n", "text/plain")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("mixed.log", COMMON_LOG + b"bad line\n", "text/plain")
+    ).run()
 
     assert not app.exception
     assert app.success[0].value == "Loaded 1 of 2 records."
@@ -59,7 +66,9 @@ def test_partial_upload_shows_report_and_survives_navigation():
 
 def test_demo_replaces_active_upload_and_clears_only_stale_results():
     app = AppTest.from_file(APP).run()
-    app.file_uploader(key="home_upload").set_value(("access.log", COMMON_LOG, "text/plain")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("access.log", COMMON_LOG, "text/plain")
+    ).run()
     app.session_state["ml_results"] = "upload result"
 
     app.run()
@@ -75,14 +84,18 @@ def test_demo_replaces_active_upload_and_clears_only_stale_results():
     app.button(key="load_demo").click().run()
     assert app.session_state["ml_results"] == "demo result"
 
-    app.file_uploader(key="home_upload").set_value(("access.log", COMMON_LOG, "text/plain")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("access.log", COMMON_LOG, "text/plain")
+    ).run()
     assert app.session_state["dataset"]["metadata"]["source"] == "upload"
     assert "ml_results" not in app.session_state
 
 
 def test_failed_upload_reports_the_problem_and_preserves_the_active_dataset():
     app = AppTest.from_file(APP).run()
-    app.file_uploader(key="home_upload").set_value(("bad.log", b"bad line\n", "text/plain")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("bad.log", b"bad line\n", "text/plain")
+    ).run()
     assert not app.exception
     assert app.error[0].value == "This file contains no valid requests."
     assert app.warning[0].value == "Rejected 1 of 1 records."
@@ -90,7 +103,9 @@ def test_failed_upload_reports_the_problem_and_preserves_the_active_dataset():
 
     app.button(key="load_demo").click().run()
     app.session_state["ml_results"] = "demo result"
-    app.file_uploader(key="home_upload").set_value(("malformed.csv", b"date,body\n", "text/csv")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("malformed.csv", b"date,body\n", "text/csv")
+    ).run()
     assert "Missing required columns" in app.error[0].value
     assert app.session_state["dataset"]["metadata"]["source"] == "demo"
     assert app.session_state["ml_results"] == "demo result"
@@ -99,7 +114,9 @@ def test_failed_upload_reports_the_problem_and_preserves_the_active_dataset():
 def test_oversized_upload_is_rejected_before_parsing():
     app = AppTest.from_file(APP).run()
     oversized = b"x" * (25 * 1024**2 + 1)
-    app.file_uploader(key="home_upload").set_value(("large.log", oversized, "text/plain")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("large.log", oversized, "text/plain")
+    ).run()
 
     assert not app.exception
     assert app.error[0].value == "Choose a file that is 25 MB or smaller."
@@ -111,10 +128,17 @@ def test_oversized_upload_is_rejected_before_parsing():
     [
         ("invalid_utf8.log", b"\xff\xfeinvalid", "text/plain", "UTF-8"),
         ("unsupported_content.log", b'{"a": 1}\n', "text/plain", "no valid requests"),
-        ("header_only.csv", b"timestamp,method,path,status_code,response_bytes\n", "text/csv", "no valid requests"),
+        (
+            "header_only.csv",
+            b"timestamp,method,path,status_code,response_bytes\n",
+            "text/csv",
+            "no valid requests",
+        ),
     ],
 )
-def test_invalid_encoding_content_and_empty_csv_report_errors(filename, content, mime_type, message):
+def test_invalid_encoding_content_and_empty_csv_report_errors(
+    filename, content, mime_type, message
+):
     app = AppTest.from_file(APP).run()
     app.button(key="load_demo").click().run()
     app.file_uploader(key="home_upload").set_value((filename, content, mime_type)).run()

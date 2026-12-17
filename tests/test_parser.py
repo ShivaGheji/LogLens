@@ -5,7 +5,6 @@ import pytest
 
 from core.parser import parse_logs
 
-
 COLUMNS = ["timestamp", "method", "path", "status_code", "response_bytes"]
 CSV_HEADER = ",".join(COLUMNS)
 COMMON = '192.0.2.1 - - [01/Feb/2025:01:30:02 +0530] "GET /items?token=secret HTTP/1.1" 200 512'
@@ -17,27 +16,41 @@ COMMON = '192.0.2.1 - - [01/Feb/2025:01:30:02 +0530] "GET /items?token=secret HT
         ("access.LOG", COMMON, "2025-01-31T20:00:02Z", "/items", 200, 512),
         (
             "combined.txt",
-            r'192.0.2.2 - visitor [01/Feb/2025:01:30:02 +0000] '
+            r"192.0.2.2 - visitor [01/Feb/2025:01:30:02 +0000] "
             r'"HEAD https://example.test/docs?token=secret#section HTTP/2" 304 - '
             r'"https://example.test/?tracking=1" "Agent \"quoted\" \\ test"',
-            "2025-02-01T01:30:02Z", "/docs", 304, None,
+            "2025-02-01T01:30:02Z",
+            "/docs",
+            304,
+            None,
         ),
         (
             "nasa.log",
             'example.test - - [01/Jul/1995:00:00:01 -0400] "GET /history/apollo/ HTTP/1.0" 200 0',
-            "1995-07-01T04:00:01Z", "/history/apollo/", 200, 0,
+            "1995-07-01T04:00:01Z",
+            "/history/apollo/",
+            200,
+            0,
         ),
         (
             "legacy.log",
             'example.test - - [01/Jul/1995:00:00:01 -0400] "GET /legacy" 200 10',
-            "1995-07-01T04:00:01Z", "/legacy", 200, 10,
+            "1995-07-01T04:00:01Z",
+            "/legacy",
+            200,
+            10,
         ),
     ],
 )
 def test_access_log_formats(filename, record, timestamp, path, status, size):
     frame, report = parse_logs(record, filename)
 
-    assert report == {"total_records": 1, "valid_records": 1, "rejected_records": 0, "rejections": []}
+    assert report == {
+        "total_records": 1,
+        "valid_records": 1,
+        "rejected_records": 0,
+        "rejections": [],
+    }
     assert frame.columns.tolist() == COLUMNS
     assert frame.at[0, "timestamp"] == pd.Timestamp(timestamp)
     assert frame.at[0, "path"] == path
@@ -95,26 +108,36 @@ def test_request_target_forms(method, target, expected):
 
 
 def test_malformed_access_records_reported_by_source_line():
-    text = "\n".join([
-        COMMON,
-        '{"format": "unsupported"}',
-        COMMON.replace("01/Feb", "30/Feb"),
-        COMMON.replace("+0530", "+0569"),
-        COMMON.replace("200 512", "600 512"),
-        COMMON.replace("200 512", "200 -4"),
-        COMMON.replace("GET /items?token=secret HTTP/1.1", "bad-request"),
-        COMMON + ' "only-one-combined-field"',
-        "",
-        COMMON.replace("512", "-"),
-    ])
+    text = "\n".join(
+        [
+            COMMON,
+            '{"format": "unsupported"}',
+            COMMON.replace("01/Feb", "30/Feb"),
+            COMMON.replace("+0530", "+0569"),
+            COMMON.replace("200 512", "600 512"),
+            COMMON.replace("200 512", "200 -4"),
+            COMMON.replace("GET /items?token=secret HTTP/1.1", "bad-request"),
+            COMMON + ' "only-one-combined-field"',
+            "",
+            COMMON.replace("512", "-"),
+        ]
+    )
     frame, report = parse_logs(text, "access.log")
 
     assert report["total_records"] == 10
     assert report["valid_records"] == 2
     assert report["rejected_records"] == 8
     assert [item["line_number"] for item in report["rejections"]] == list(range(2, 10))
-    expected = ["Common or Combined", "timestamp", "timestamp", "status code", "response bytes",
-                "request line", "Common or Combined", "Blank record"]
+    expected = [
+        "Common or Combined",
+        "timestamp",
+        "timestamp",
+        "status code",
+        "response bytes",
+        "request line",
+        "Common or Combined",
+        "Blank record",
+    ]
     for rejection, message in zip(report["rejections"], expected, strict=True):
         assert message in rejection["reason"]
         assert "secret" not in rejection["reason"]
@@ -162,9 +185,17 @@ def test_malformed_csv_rows_do_not_consume_following_records():
     ],
 )
 def test_csv_rejects_invalid_field_values(column, bad_value, reason):
-    row = dict(zip([*COLUMNS, "duration_ms"], ["2025-01-01T00:00:00Z", "GET", "/", "200", "0", "0"], strict=True))
+    row = dict(
+        zip(
+            [*COLUMNS, "duration_ms"],
+            ["2025-01-01T00:00:00Z", "GET", "/", "200", "0", "0"],
+            strict=True,
+        )
+    )
     row[column] = bad_value
-    frame, report = parse_logs(f"{CSV_HEADER},duration_ms\n{','.join(row.values())}", "bad.csv")
+    frame, report = parse_logs(
+        f"{CSV_HEADER},duration_ms\n{','.join(row.values())}", "bad.csv"
+    )
 
     assert frame.empty
     assert report["total_records"] == report["rejected_records"] == 1
@@ -178,7 +209,11 @@ def test_csv_rejects_invalid_field_values(column, bad_value, reason):
         ("", "empty.log", "empty"),
         ("\ufeff\r\n\t", "empty.csv", "empty"),
         (COMMON, "access.json", "Unsupported file format"),
-        ("timestamp,method,path,status_code", "missing.csv", "Missing required columns: response_bytes"),
+        (
+            "timestamp,method,path,status_code",
+            "missing.csv",
+            "Missing required columns: response_bytes",
+        ),
         (f"{CSV_HEADER},method", "duplicate.csv", "unique"),
         (f"{CSV_HEADER},", "blank.csv", "non-empty"),
         ('"timestamp,method', "quoting.csv", "Malformed CSV quoting"),
@@ -195,14 +230,24 @@ def test_csv_header_only_returns_empty_typed_frame():
     assert frame.empty
     assert frame.columns.tolist() == COLUMNS
     assert str(frame["timestamp"].dtype) == "datetime64[us, UTC]"
-    assert report == {"total_records": 0, "valid_records": 0, "rejected_records": 0, "rejections": []}
+    assert report == {
+        "total_records": 0,
+        "valid_records": 0,
+        "rejected_records": 0,
+        "rejections": [],
+    }
 
 
 def test_nasa_demo_is_parsable_and_sanitized():
     source = Path(__file__).resolve().parents[1] / "data" / "nasa_july_1995_demo.csv"
     frame, report = parse_logs(source.read_text(encoding="ascii"), source.name)
 
-    assert report == {"total_records": 8836, "valid_records": 8836, "rejected_records": 0, "rejections": []}
+    assert report == {
+        "total_records": 8836,
+        "valid_records": 8836,
+        "rejected_records": 0,
+        "rejections": [],
+    }
     assert frame.columns.tolist() == COLUMNS
     assert frame["timestamp"].is_monotonic_increasing
     assert frame["timestamp"].iloc[0] == pd.Timestamp("1995-07-01T04:00:01Z")
@@ -216,7 +261,12 @@ def test_access_log_handles_bom_and_crlf_line_endings():
     text = f"\ufeff{COMMON}\r\n{COMMON.replace('/items', '/next')}\r\n"
     frame, report = parse_logs(text, "windows.log")
 
-    assert report == {"total_records": 2, "valid_records": 2, "rejected_records": 0, "rejections": []}
+    assert report == {
+        "total_records": 2,
+        "valid_records": 2,
+        "rejected_records": 0,
+        "rejections": [],
+    }
     assert frame["path"].tolist() == ["/items", "/next"]
 
 

@@ -5,7 +5,6 @@ from datetime import date, datetime, time
 
 import pandas as pd
 
-
 STATUS_CLASSES = {1: "1xx", 2: "2xx", 3: "3xx", 4: "4xx", 5: "5xx"}
 
 
@@ -51,10 +50,14 @@ def calculate_kpis(frame: pd.DataFrame) -> dict[str, int | float]:
     status_groups = _status_groups(frame)
     client_errors = int(status_groups.eq(4).sum())
     server_errors = int(status_groups.eq(5).sum())
-    error_rate = (client_errors + server_errors) / total_requests if total_requests else 0.0
+    error_rate = (
+        (client_errors + server_errors) / total_requests if total_requests else 0.0
+    )
 
     # Python integers keep the sum exact even when it exceeds the column's 64-bit range.
-    total_known_response_bytes = sum(int(size) for size in frame["response_bytes"].dropna())
+    total_known_response_bytes = sum(
+        int(size) for size in frame["response_bytes"].dropna()
+    )
     return {
         "total_requests": total_requests,
         "client_errors": client_errors,
@@ -64,7 +67,9 @@ def calculate_kpis(frame: pd.DataFrame) -> dict[str, int | float]:
     }
 
 
-def request_counts_over_time(frame: pd.DataFrame, frequency: str = "1h") -> pd.DataFrame:
+def request_counts_over_time(
+    frame: pd.DataFrame, frequency: str = "1h"
+) -> pd.DataFrame:
     """Count requests with timestamps in UTC bins, filling internal gaps with zeros."""
     timed_requests = frame[["timestamp"]].dropna().set_index("timestamp")
     counts = timed_requests.resample(frequency).size()
@@ -73,7 +78,9 @@ def request_counts_over_time(frame: pd.DataFrame, frequency: str = "1h") -> pd.D
 
 def status_class_distribution(frame: pd.DataFrame) -> pd.DataFrame:
     """Return request counts for all five HTTP status classes, in class order."""
-    counts = _status_groups(frame).value_counts().reindex(list(STATUS_CLASSES), fill_value=0)
+    counts = (
+        _status_groups(frame).value_counts().reindex(list(STATUS_CLASSES), fill_value=0)
+    )
     return (
         counts.rename(index=STATUS_CLASSES)
         .rename_axis("status_class")
@@ -94,8 +101,12 @@ def endpoint_statistics(frame: pd.DataFrame) -> pd.DataFrame:
         client_errors=("client_error", "sum"),
         server_errors=("server_error", "sum"),
     )
-    stats["error_rate"] = (stats["client_errors"] + stats["server_errors"]) / stats["request_count"]
-    return stats.sort_values(["request_count", "path"], ascending=[False, True], ignore_index=True)
+    stats["error_rate"] = (stats["client_errors"] + stats["server_errors"]) / stats[
+        "request_count"
+    ]
+    return stats.sort_values(
+        ["request_count", "path"], ascending=[False, True], ignore_index=True
+    )
 
 
 def top_endpoints(frame: pd.DataFrame, limit: int = 10) -> pd.DataFrame:
@@ -109,7 +120,9 @@ def _status_groups(frame: pd.DataFrame) -> pd.Series:
     return frame["status_code"] // 100
 
 
-def _utc_bound(value: date | datetime | str, *, end_of_day: bool = False) -> pd.Timestamp:
+def _utc_bound(
+    value: date | datetime | str, *, end_of_day: bool = False
+) -> pd.Timestamp:
     if isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         value = date.fromisoformat(value)
     if isinstance(value, date) and not isinstance(value, datetime):

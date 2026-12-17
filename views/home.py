@@ -8,7 +8,6 @@ from streamlit.runtime.uploaded_file_manager import UploadedFile
 
 from core.parser import ParseReport, parse_logs
 
-
 MAX_UPLOAD_MB = 25
 DEMO_FILE = Path(__file__).resolve().parents[1] / "data" / "nasa_july_1995_demo.csv"
 EXAMPLE_LOG = """10:30:00  GET   /products  200  2048
@@ -30,7 +29,9 @@ def _load_dataset(name: str, data: bytes, source: str) -> None:
     try:
         frame, report = parse_logs(data.decode("utf-8"), name)
     except UnicodeDecodeError:
-        st.session_state["dataset_issue"] = {"message": "Save the file as UTF-8 text and try again."}
+        st.session_state["dataset_issue"] = {
+            "message": "Save the file as UTF-8 text and try again."
+        }
         return
     except ValueError as error:
         st.session_state["dataset_issue"] = {"message": str(error)}
@@ -59,12 +60,16 @@ def _process_selection(upload: UploadedFile | None, load_demo: bool) -> None:
             with st.spinner("Loading the NASA demo dataset…"):
                 _load_dataset(DEMO_FILE.name, DEMO_FILE.read_bytes(), "demo")
         except OSError:
-            st.session_state["dataset_issue"] = {"message": "The bundled demo file could not be read."}
+            st.session_state["dataset_issue"] = {
+                "message": "The bundled demo file could not be read."
+            }
     elif upload_changed:
         if upload is None:
             st.session_state.pop("dataset_issue", None)
         elif upload.size > MAX_UPLOAD_MB * 1024**2:
-            st.session_state["dataset_issue"] = {"message": "Choose a file that is 25 MB or smaller."}
+            st.session_state["dataset_issue"] = {
+                "message": "Choose a file that is 25 MB or smaller."
+            }
         else:
             with st.spinner("Parsing your access log…"):
                 _load_dataset(upload.name, upload.getvalue(), "upload")
@@ -79,7 +84,8 @@ def _show_rejections(report: ParseReport, label: str) -> None:
         if rejected > 100:
             st.caption(f"Showing the first 100 of {rejected:,} rejected records.")
         st.dataframe(
-            report["rejections"][:100], hide_index=True,
+            report["rejections"][:100],
+            hide_index=True,
             column_config={"line_number": "Line", "reason": "Reason"},
         )
 
@@ -96,11 +102,18 @@ def _show_load_status() -> None:
         report = active["report"]
         metadata = active["metadata"]
         source = "NASA demo" if metadata["source"] == "demo" else "Upload"
-        st.success(f"Loaded {report['valid_records']:,} of {report['total_records']:,} records.")
-        st.text(f"Active dataset · {source} · {metadata['name']} · {metadata['size_bytes']:,} bytes")
+        st.success(
+            f"Loaded {report['valid_records']:,} of {report['total_records']:,} records."
+        )
+        st.text(
+            f"Active dataset · {source} · {metadata['name']} · {metadata['size_bytes']:,} bytes"
+        )
         _show_rejections(report, "Rejected records in the active dataset")
         if st.button(
-            "Continue to analytics", key="continue_analytics", type="primary", icon=":material/arrow_forward:"
+            "Continue to analytics",
+            key="continue_analytics",
+            type="primary",
+            icon=":material/arrow_forward:",
         ):
             st.switch_page("views/analytics.py")
 
@@ -125,8 +138,15 @@ with st.container(horizontal_alignment="center"), st.container(width=960, gap="m
             key="home_upload",
             on_change=_queue_upload,
         )
-        st.caption("Apache or Nginx Common and Combined logs, compatible NASA HTTP logs, or structured CSV.")
-        load_demo = st.button("Try demo dataset", key="load_demo", type="tertiary", icon=":material/arrow_forward:")
+        st.caption(
+            "Apache or Nginx Common and Combined logs, compatible NASA HTTP logs, or structured CSV."
+        )
+        load_demo = st.button(
+            "Try demo dataset",
+            key="load_demo",
+            type="tertiary",
+            icon=":material/arrow_forward:",
+        )
 
     with preview_column:
         st.markdown("**`example_access.log`**")
@@ -140,10 +160,15 @@ with st.container(horizontal_alignment="center"), st.container(width=960, gap="m
     steps = [
         ("Parse", "Structure raw HTTP access logs into a usable dataset."),
         ("Analyze", "Explore server activity, response codes and request patterns."),
-        ("Detect", "Find unusual behavior in historical traffic with machine learning."),
+        (
+            "Detect",
+            "Find unusual behavior in historical traffic with machine learning.",
+        ),
     ]
     workflow = st.container(key="home_workflow")
-    for column, (label, description) in zip(workflow.columns(3, border=True), steps, strict=True):
+    for column, (label, description) in zip(
+        workflow.columns(3, border=True), steps, strict=True
+    ):
         with column:
             st.markdown(f"**{label}**")
             st.write(description)

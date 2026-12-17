@@ -9,7 +9,6 @@ from streamlit.testing.v1 import AppTest
 
 from core import anomaly
 
-
 APP = Path(__file__).resolve().parents[1] / "app.py"
 START = pd.Timestamp("2025-07-01T00:00:00Z")
 K_MEANS = "K-Means distance-based detection"
@@ -24,7 +23,9 @@ def _enter_anomalies(app: AppTest) -> AppTest:
 
 
 def _upload(app: AppTest, content: bytes) -> AppTest:
-    app.file_uploader(key="home_upload").set_value(("synthetic.csv", content, "text/csv")).run()
+    app.file_uploader(key="home_upload").set_value(
+        ("synthetic.csv", content, "text/csv")
+    ).run()
     return _enter_anomalies(app)
 
 
@@ -137,14 +138,20 @@ def test_synthetic_upload_reveals_error_rate_anomalies_and_exports_report(monkey
     app.selectbox(key="anomaly_window").select(server_spike).run()
     app.selectbox(key="anomaly_metric").select("server_error_rate").run()
     assert not app.exception
-    assert _metrics(app)["Observed requests"] == _metrics(app)["Typical requests"] == "20"
+    assert (
+        _metrics(app)["Observed requests"] == _metrics(app)["Typical requests"] == "20"
+    )
     assert _metrics(app)["Server error rate"] == "85.00%"
-    assert any("Server error rate was higher than usual" in item.value for item in app.markdown)
+    assert any(
+        "Server error rate was higher than usual" in item.value for item in app.markdown
+    )
     related = app.dataframe[1].value
     assert related["timestamp"].dt.floor("5min").eq(server_spike).all()
     assert related["status_code"].eq(503).sum() == 17
 
-    timeline, pca = [json.loads(chart.proto.spec)["data"] for chart in app.get("plotly_chart")]
+    timeline, pca = [
+        json.loads(chart.proto.spec)["data"] for chart in app.get("plotly_chart")
+    ]
     activity, baseline, flags = timeline
     assert activity["name"] == "Server error rate"
     assert None in activity["y"]
@@ -223,7 +230,9 @@ def test_duration_dataset_runs_detection_and_shows_durations():
         for request in range(count):
             stamp = START + pd.Timedelta(minutes=5 * window, seconds=request)
             rows.append(f"{stamp.isoformat()},GET,/api,200,256,{duration + request}\n")
-    csv_bytes = ("timestamp,method,path,status_code,response_bytes,duration_ms\n" + "".join(rows)).encode()
+    csv_bytes = (
+        "timestamp,method,path,status_code,response_bytes,duration_ms\n" + "".join(rows)
+    ).encode()
 
     app = _upload(AppTest.from_file(APP).run(), csv_bytes)
     app.button(key="run_detection").click().run()
