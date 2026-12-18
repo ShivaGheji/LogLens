@@ -60,6 +60,10 @@ Complete milestones sequentially. Do not start the next milestone until the curr
 - Deploy on Streamlit Community Cloud.
 - Verify the public application.
 
+## M11.1 — About page
+- Add About to the existing navigation.
+- Use the original shared layout, with the footer aligned to the About page width.
+
 ## Definition of done
 
 A user can upload a supported HTTP access log or select demo data, inspect real analytics, execute anomaly detection, investigate flagged time windows and export results.

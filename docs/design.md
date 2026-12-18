@@ -175,11 +175,12 @@ Use Figma Auto Layout for reusable and responsive components.
 
 ## 8. Website architecture
 
-Create exactly three pages:
+The application has four pages.
 
 1. Home.
 2. Analytics.
 3. Anomalies.
+4. About.
 
 Do not create login, registration, pricing, account settings, team management, admin panels or unrelated pages.
 
@@ -197,6 +198,7 @@ Navigation:
 - Home.
 - Analytics.
 - Anomalies.
+- About.
 
 Right:
 - Theme selection affordance.
@@ -562,6 +564,12 @@ Design states for:
 - No flagged windows.
 - Model execution error.
 
+## Page 4 — About
+
+Use a text-focused page with a project introduction, three workflow steps, two columns for the methods and limitations, and a compact author profile. Separate each section with a thin rule. Stack the columns on narrow screens.
+
+About is available without a dataset. It uses the shared header and footer, with the footer following the About content width.
+
 ## 14. Component library
 
 Create reusable components and variants for:
@@ -670,7 +678,7 @@ Create:
 - Three desktop screens in Ristretto.
 - Responsive tablet and mobile layouts.
 - Upload, empty, processing, success and error states.
-- Simple clickable navigation between the three pages.
+- Simple clickable navigation between the four pages.
 
 Organize the Figma project into:
 

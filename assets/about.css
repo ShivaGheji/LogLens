@@ -1,0 +1,94 @@
+.st-key-loglens_about {
+    --about-tint: light-dark(#f2e9e1, #3d2f2a);
+    --about-border: light-dark(#dfd5cc, #514343);
+    --about-muted: light-dark(#675f79, #c3b7b8);
+    --about-accent: light-dark(#286983, #f38d70);
+}
+
+.loglens-eyebrow {
+    color: var(--about-muted);
+    font: 600 0.8rem "JetBrains Mono", monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.loglens-icon {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    background-color: currentColor;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+}
+
+.loglens-about-step .loglens-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--about-accent);
+}
+
+.st-key-loglens_about hr {
+    margin-block: 0.75rem;
+    border-color: var(--about-border);
+}
+
+.loglens-about-step,
+.loglens-profile {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.loglens-about-step {
+    align-items: center;
+}
+
+.loglens-about-step,
+.loglens-profile h3 {
+    font: 600 1rem "JetBrains Mono", monospace;
+    padding: 0;
+    margin: 0 0 0.375rem;
+}
+
+.loglens-about-step + p {
+    margin: 0;
+}
+
+.loglens-profile p {
+    margin: 0.25rem 0;
+    color: var(--about-muted);
+}
+
+.loglens-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--about-tint);
+    border: 1px solid var(--about-border);
+    color: var(--about-accent);
+    font: 600 1rem "JetBrains Mono", monospace;
+}
+
+.loglens-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.loglens-socials a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1.5rem;
+    padding-inline: 0.125rem;
+    color: var(--about-muted);
+}
+
+.loglens-socials a:hover {
+    color: var(--about-accent);
+}

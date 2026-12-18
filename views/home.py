@@ -6,7 +6,7 @@ from pathlib import Path
 import streamlit as st
 from streamlit.runtime.uploaded_file_manager import UploadedFile
 
-from core.parser import ParseReport, parse_logs
+from core.parser import CSV_COLUMN_ALIASES, CSVMappingRequired, ParseReport, parse_logs
 
 MAX_UPLOAD_MB = 25
 DEMO_FILE = Path(__file__).resolve().parents[1] / "data" / "nasa_july_1995_demo.csv"
@@ -19,15 +19,25 @@ def _queue_upload() -> None:
     st.session_state["upload_changed"] = True
 
 
-def _load_dataset(name: str, data: bytes, source: str) -> None:
+def _load_dataset(
+    name: str, data: bytes, source: str, *, column_mapping: dict[str, str] | None = None
+) -> None:
     st.session_state.pop("dataset_issue", None)
-    fingerprint = (source, name, sha256(data).hexdigest())
+    fingerprint = (source, name, sha256(data).hexdigest(), tuple(sorted((column_mapping or {}).items())))
     active = st.session_state.get("dataset")
     if active is not None and active["fingerprint"] == fingerprint:
+        st.session_state.pop("pending_csv_mapping", None)
         return
 
     try:
-        frame, report = parse_logs(data.decode("utf-8"), name)
+        frame, report = parse_logs(data.decode("utf-8"), name, column_mapping=column_mapping)
+    except CSVMappingRequired as error:
+        st.session_state["pending_csv_mapping"] = {
+            "headers": error.headers,
+            "suggested": error.suggested,
+            "message": str(error),
+        }
+        return
     except UnicodeDecodeError:
         st.session_state["dataset_issue"] = {
             "message": "Save the file as UTF-8 text and try again."
@@ -50,11 +60,14 @@ def _load_dataset(name: str, data: bytes, source: str) -> None:
         "report": report,
         "fingerprint": fingerprint,
     }
+    st.session_state.pop("pending_csv_mapping", None)
     st.session_state.pop("ml_results", None)
 
 
 def _process_selection(upload: UploadedFile | None, load_demo: bool) -> None:
     upload_changed = st.session_state.pop("upload_changed", False)
+    if load_demo or upload_changed:
+        st.session_state.pop("pending_csv_mapping", None)
     if load_demo:
         try:
             with st.spinner("Loading the NASA demo dataset…"):
@@ -73,6 +86,39 @@ def _process_selection(upload: UploadedFile | None, load_demo: bool) -> None:
         else:
             with st.spinner("Parsing your access log…"):
                 _load_dataset(upload.name, upload.getvalue(), "upload")
+
+
+def _show_csv_mapping(upload: UploadedFile | None) -> None:
+    pending = st.session_state.get("pending_csv_mapping")
+    if upload is None or pending is None:
+        return
+
+    headers = pending["headers"]
+    form_key = f"csv_mapping_{upload.file_id}"
+    with st.form(form_key):
+        st.subheader("Map CSV columns", anchor=False)
+        st.caption(pending["message"])
+        st.caption("Select sizes in bytes and durations in milliseconds.")
+        columns = st.columns(2)
+        selected = {}
+        for index, field in enumerate(CSV_COLUMN_ALIASES):
+            suggested = pending["suggested"].get(field)
+            optional = field == "duration_ms"
+            source = columns[index % 2].selectbox(
+                f"{field} (optional)" if optional else field,
+                headers,
+                index=headers.index(suggested) if suggested else None,
+                key=f"{form_key}_{field}",
+                placeholder="Leave unmapped" if optional else "Choose a column",
+            )
+            if source is not None:
+                selected[field] = source
+        submitted = st.form_submit_button("Load mapped CSV", type="primary")
+
+    if submitted:
+        _load_dataset(upload.name, upload.getvalue(), "upload", column_mapping=selected)
+        if "pending_csv_mapping" not in st.session_state:
+            st.rerun()
 
 
 def _show_rejections(report: ParseReport, label: str) -> None:
@@ -154,6 +200,7 @@ with st.container(horizontal_alignment="center"), st.container(width=960, gap="m
         st.caption("Illustrative, abbreviated records.")
 
     _process_selection(upload, load_demo)
+    _show_csv_mapping(upload)
     _show_load_status()
 
     st.subheader("How it works", anchor=False, divider=True)

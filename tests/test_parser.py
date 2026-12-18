@@ -285,3 +285,38 @@ def test_invalid_connect_or_authority_targets_are_rejected(method, target, reaso
     assert frame.empty
     assert report["rejected_records"] == 1
     assert reason in report["rejections"][0]["reason"]
+
+
+def test_csv_supports_aliases_http_dates_and_explicit_mapping():
+    from core.parser import CSVMappingRequired
+
+    aliased = (
+        "datetime,http_method,url,status,bytes,latency_ms\n"
+        '"[01/Jul/1995:00:00:01 -0400]",GET,/a,200,10,5\n'
+        '"Tue, 01 Jul 2025 00:00:02 GMT",GET,/b,200,20,6\n'
+    )
+    frame, report = parse_logs(aliased, "aliased.csv")
+    assert report["valid_records"] == 2
+    assert frame["timestamp"].tolist() == [
+        pd.Timestamp("1995-07-01T04:00:01Z"),
+        pd.Timestamp("2025-07-01T00:00:02Z"),
+    ]
+
+    unmapped = "ts,verb,uri,code,size\n2025-07-01T00:00:00Z,GET,/mapped,200,42\n"
+    with pytest.raises(CSVMappingRequired) as exc:
+        parse_logs(unmapped, "custom.csv")
+    assert exc.value.headers == ["ts", "verb", "uri", "code", "size"]
+
+    mapped, mapped_report = parse_logs(
+        unmapped,
+        "custom.csv",
+        column_mapping={
+            "timestamp": "ts",
+            "method": "verb",
+            "path": "uri",
+            "status_code": "code",
+            "response_bytes": "size",
+        },
+    )
+    assert mapped_report["valid_records"] == 1
+    assert mapped["path"].tolist() == ["/mapped"]

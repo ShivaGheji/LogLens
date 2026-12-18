@@ -301,6 +301,6 @@ def _render() -> None:
 
 with (
     st.container(horizontal_alignment="center"),
-    st.container(width=1200, gap="medium"),
+    st.container(width=960, gap="medium"),
 ):
     _render()

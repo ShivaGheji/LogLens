@@ -4,6 +4,28 @@
     border-bottom: 1px solid light-dark(#dfd5cc, #514343);
 }
 
+[data-testid="stToolbar"] {
+    max-width: 1080px;
+    margin-inline: auto;
+}
+
+[data-testid="stTopNav"] {
+    justify-content: center;
+}
+
+@media (min-width: 850px) {
+    [data-testid="stToolbar"] > :has(> [data-testid="stTopNav"]) {
+        display: grid;
+        grid-template-columns: 1fr 50% 1fr;
+    }
+}
+
+@media (max-width: 370px) {
+    [data-testid="stToolbar"] > div > :has(> [data-testid="stMainMenu"]) {
+        min-width: 0;
+    }
+}
+
 [data-testid="stMetricValue"],
 [data-testid="stTopNavLink"] p {
     font-family: "JetBrains Mono", monospace;
@@ -42,14 +64,21 @@
     color: #e6d9db !important;
 }
 
+[data-testid="stMainBlockContainer"] {
+    position: relative;
+    padding-inline: 1rem;
+}
+
 .st-key-loglens_footer {
-    border-top: 1px solid light-dark(#dfd5cc, #514343);
     margin-top: 1.25rem;
     padding-top: 0.5rem;
 }
 
-@media (max-width: 640px) {
-    [data-testid="stMainBlockContainer"] {
-        padding-inline: 1rem;
-    }
+.st-key-loglens_footer::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    align-self: flex-start;
+    margin-top: -0.5rem;
+    border-top: 1px solid light-dark(#dfd5cc, #514343);
 }

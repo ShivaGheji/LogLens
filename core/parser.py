@@ -3,6 +3,7 @@
 import csv
 import math
 import re
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from io import StringIO
 from pathlib import Path
@@ -17,6 +18,14 @@ REQUIRED_DTYPES = {
     "path": "string",
     "status_code": "Int64",
     "response_bytes": "Int64",
+}
+CSV_COLUMN_ALIASES = {
+    "timestamp": ("datetime", "time", "date_time"),
+    "method": ("http_method", "request_method"),
+    "path": ("url", "endpoint", "request_path", "request_uri"),
+    "status_code": ("status", "http_status", "response_status"),
+    "response_bytes": ("bytes", "body_bytes_sent", "response_size"),
+    "duration_ms": ("response_ms", "response_time_ms", "latency_ms"),
 }
 
 # Common ends at the byte count. Combined adds two quoted fields.
@@ -33,6 +42,11 @@ ACCESS_TIMESTAMP = re.compile(
 CSV_TIMESTAMP = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}"
     r"(?:\.[0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):?[0-5][0-9])?"
+)
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+HTTP_DATE = re.compile(
+    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), ([0-9]{2}) ([A-Za-z]{3}) ([0-9]{4}) "
+    r"([0-9]{2}:[0-9]{2}:[0-9]{2}) GMT"
 )
 MONTH_NUMBERS = {
     month: number
@@ -78,8 +92,21 @@ class ParseReport(TypedDict):
     rejections: list[Rejection]
 
 
-def parse_logs(text: str, filename: str) -> tuple[pd.DataFrame, ParseReport]:
-    """Parse decoded .log, .txt or .csv content, reporting invalid records."""
+class CSVMappingRequired(ValueError):
+    """A valid CSV header needs user input to resolve its column mapping."""
+
+    def __init__(
+        self, message: str, headers: list[str], suggested: dict[str, str]
+    ) -> None:
+        super().__init__(message)
+        self.headers = headers
+        self.suggested = suggested
+
+
+def parse_logs(
+    text: str, filename: str, *, column_mapping: Mapping[str, str] | None = None
+) -> tuple[pd.DataFrame, ParseReport]:
+    """Parse decoded logs or CSV, optionally mapping canonical fields to CSV headers."""
     suffix = Path(filename).suffix.lower()
     if suffix not in {".log", ".txt", ".csv"}:
         raise ValueError(
@@ -92,21 +119,15 @@ def parse_logs(text: str, filename: str) -> tuple[pd.DataFrame, ParseReport]:
 
     lines = enumerate(StringIO(text, newline=None), start=1)
     dtypes = REQUIRED_DTYPES.copy()
-    csv_columns = None
+    csv_indices = None
     if suffix == ".csv":
         _, header = next(lines)
         csv_columns = _csv_row(header)
-        if not all(csv_columns) or len(csv_columns) != len(set(csv_columns)):
-            raise ValueError(
-                "Invalid CSV header. Column names must be non-empty and unique."
-            )
-        missing = sorted(REQUIRED_DTYPES.keys() - set(csv_columns))
-        if missing:
-            raise ValueError(
-                f"Invalid CSV header. Missing required columns: {', '.join(missing)}."
-            )
-        if "duration_ms" in csv_columns:
+        csv_indices = _csv_column_indices(csv_columns, column_mapping)
+        if "duration_ms" in csv_indices:
             dtypes["duration_ms"] = "Float64"
+    elif column_mapping is not None:
+        raise ValueError("Column mapping is only available for CSV files.")
 
     records = []
     rejections: list[Rejection] = []
@@ -114,7 +135,7 @@ def parse_logs(text: str, filename: str) -> tuple[pd.DataFrame, ParseReport]:
         try:
             if not line.strip():
                 raise ValueError("Blank record.")
-            if csv_columns is None:
+            if csv_indices is None:
                 fields = _access_fields(line)
             else:
                 row = _csv_row(line)
@@ -122,8 +143,8 @@ def parse_logs(text: str, filename: str) -> tuple[pd.DataFrame, ParseReport]:
                     raise ValueError(
                         f"Expected {len(csv_columns)} CSV fields but found {len(row)}."
                     )
-                fields = dict(zip(csv_columns, row, strict=True))
-            records.append(_normalize_record(fields, is_csv=csv_columns is not None))
+                fields = {field: row[index] for field, index in csv_indices.items()}
+            records.append(_normalize_record(fields, is_csv=csv_indices is not None))
         except ValueError as error:
             rejections.append({"line_number": line_number, "reason": str(error)})
 
@@ -141,6 +162,55 @@ def parse_logs(text: str, filename: str) -> tuple[pd.DataFrame, ParseReport]:
         "rejections": rejections,
     }
     return frame, report
+
+
+def _csv_column_indices(
+    headers: list[str], column_mapping: Mapping[str, str] | None
+) -> dict[str, int]:
+    positions = {header.casefold(): index for index, header in enumerate(headers)}
+    if not all(headers) or len(positions) != len(headers):
+        raise ValueError("Invalid CSV header. Column names must be non-empty and unique.")
+
+    if column_mapping is not None:
+        missing = REQUIRED_DTYPES.keys() - column_mapping.keys()
+        if missing:
+            raise ValueError(f"Select a CSV column for {', '.join(sorted(missing))}.")
+        if column_mapping.keys() - CSV_COLUMN_ALIASES.keys():
+            raise ValueError("The CSV mapping contains unsupported destination fields.")
+        selected = {field: header.strip().casefold() for field, header in column_mapping.items()}
+        if set(selected.values()) - positions.keys():
+            raise ValueError("The CSV mapping contains a column that is not in this file.")
+        if len(set(selected.values())) != len(selected):
+            raise ValueError("Select a different CSV column for each field.")
+        return {field: positions[header] for field, header in selected.items()}
+
+    resolved = {}
+    ambiguous = {}
+    for field, aliases in CSV_COLUMN_ALIASES.items():
+        if field in positions:
+            resolved[field] = positions[field]
+            continue
+        matches = [alias for alias in aliases if alias in positions]
+        if len(matches) == 1:
+            resolved[field] = positions[matches[0]]
+        elif matches:
+            ambiguous[field] = matches
+
+    missing = sorted(REQUIRED_DTYPES.keys() - resolved.keys() - ambiguous.keys())
+    if missing or ambiguous:
+        messages = []
+        if missing:
+            messages.append(f"Missing required columns: {', '.join(missing)}.")
+        if ambiguous:
+            choices = [f"{field} ({', '.join(matches)})" for field, matches in ambiguous.items()]
+            messages.append(f"Ambiguous mappings: {', '.join(choices)}.")
+        message = " ".join(messages)
+        if len(headers) < len(REQUIRED_DTYPES):
+            raise ValueError(f"Invalid CSV header. {message}")
+        raise CSVMappingRequired(
+            message, headers, {field: headers[index] for field, index in resolved.items()}
+        )
+    return resolved
 
 
 def _csv_row(line: str) -> list[str]:
@@ -200,25 +270,39 @@ def _normalize_record(fields: dict[str, str], *, is_csv: bool) -> dict[str, obje
 
 
 def _parse_timestamp(value: str, *, is_csv: bool) -> datetime:
-    if is_csv:
-        if CSV_TIMESTAMP.fullmatch(value) is None:
-            raise ValueError("Invalid timestamp. Expected an ISO 8601 date and time.")
-    else:
-        match = ACCESS_TIMESTAMP.fullmatch(value)
-        if match is None or match[2].lower() not in MONTH_NUMBERS:
+    weekday = None
+    if not is_csv or CSV_TIMESTAMP.fullmatch(value) is None:
+        log_time = value[1:-1] if is_csv and value.startswith("[") and value.endswith("]") else value
+        access_match = ACCESS_TIMESTAMP.fullmatch(log_time)
+        http_match = HTTP_DATE.fullmatch(value) if is_csv and access_match is None else None
+        if access_match is not None:
+            day, month, year, clock, offset = access_match.groups()
+        elif http_match is not None:
+            weekday, day, month, year, clock = http_match.groups()
+            offset = "Z"
+        elif is_csv:
+            raise ValueError(
+                "Invalid timestamp. Use ISO 8601, an access log date with a numeric UTC offset, or an HTTP date ending in GMT."
+            )
+        else:
             raise ValueError("Invalid timestamp. Expected a log date and UTC offset.")
-        day, month, year, clock, offset = match.groups()
-        value = f"{year}-{MONTH_NUMBERS[month.lower()]:02d}-{day}T{clock}{offset}"
+        month_number = MONTH_NUMBERS.get(month.lower())
+        if month_number is None:
+            raise ValueError("Invalid timestamp. Expected an English month abbreviation.")
+        value = f"{year}-{month_number:02d}-{day}T{clock}{offset}"
 
     try:
         timestamp = datetime.fromisoformat(value)
-        if timestamp.tzinfo is None:
-            return timestamp.replace(tzinfo=UTC)
-        return timestamp.astimezone(UTC)
+        normalized = (
+            timestamp.replace(tzinfo=UTC) if timestamp.tzinfo is None else timestamp.astimezone(UTC)
+        )
     except (ValueError, OverflowError) as error:
         raise ValueError(
             "Invalid timestamp. Check the calendar date, time and UTC offset."
         ) from error
+    if weekday is not None and weekday != WEEKDAYS[timestamp.weekday()]:
+        raise ValueError("Invalid timestamp. The weekday does not match the calendar date.")
+    return normalized
 
 
 def _endpoint_path(target: str, method: str) -> str:

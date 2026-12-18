@@ -64,6 +64,15 @@ def test_partial_upload_shows_report_and_survives_navigation():
     assert app.session_state["dataset"]["report"]["rejected_records"] == 1
 
 
+def test_about_is_available_without_a_dataset():
+    app = AppTest.from_file(APP).run().switch_page("views/about.py").run()
+
+    assert not app.exception
+    assert app.title[0].value == "About LogLens"
+    assert "dataset" not in app.session_state
+    assert any("sanitized July 1995 sample" in item.value for item in app.markdown)
+
+
 def test_demo_replaces_active_upload_and_clears_only_stale_results():
     app = AppTest.from_file(APP).run()
     app.file_uploader(key="home_upload").set_value(
@@ -146,3 +155,31 @@ def test_invalid_encoding_content_and_empty_csv_report_errors(
     assert not app.exception
     assert message in app.error[0].value
     assert app.session_state["dataset"]["metadata"]["source"] == "demo"
+
+
+def test_custom_csv_prompts_for_column_mapping_and_loads():
+    app = AppTest.from_file(APP).run()
+    custom_csv = b"ts,verb,uri,code,size\n2025-07-01T00:00:00Z,GET,/mapped,200,64\n"
+    app.file_uploader(key="home_upload").set_value(
+        ("custom.csv", custom_csv, "text/csv")
+    ).run()
+
+    assert not app.exception
+    assert "pending_csv_mapping" in app.session_state
+    form_key = next(
+        box.key for box in app.selectbox if box.key and box.key.startswith("csv_mapping_")
+    ).rsplit("_", 1)[0]
+    for field, column in (
+        ("timestamp", "ts"),
+        ("method", "verb"),
+        ("path", "uri"),
+        ("status_code", "code"),
+        ("response_bytes", "size"),
+    ):
+        app.selectbox(key=f"{form_key}_{field}").select(column)
+    app.button(key=f"FormSubmitter:{form_key}-Load mapped CSV").click().run()
+
+    assert not app.exception
+    assert "pending_csv_mapping" not in app.session_state
+    assert app.success[0].value == "Loaded 1 of 1 records."
+    assert app.session_state["dataset"]["frame"]["path"].tolist() == ["/mapped"]

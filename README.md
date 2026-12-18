@@ -15,10 +15,11 @@ LogLens solves this without external databases, APIs, or complex infrastructure 
 
 ## 2. Implemented Features
 
-LogLens has **three pages**:
+LogLens has **four pages**:
 
 1. **Home (`views/home.py`)**
    - Drag-and-drop file upload (`.log`, `.txt`, `.csv`, up to 25 MB) with UTF-8 validation.
+   - Automatic alias matching and an interactive **Map CSV columns** form when a CSV uses non-standard header names.
    - One-click **Try demo dataset** loader for the bundled NASA July 1995 trace (`8,836` records).
    - Explicit line-by-line rejection reporting (showing original 1-based line numbers and reasons without discarding invalid rows silently).
    - Preserves the active dataset if a subsequent upload fails.
@@ -35,9 +36,11 @@ LogLens has **three pages**:
    - **Investigation** panel and **Related requests** drill-down table for any flagged window, with plain-language statistical observations.
    - **Behavior clusters** 2D PCA scatter plot showing K-Means clusters and explained variance.
    - Expandable **Methodology and limitations** guide and **Download anomaly report** CSV export.
-4. **Visual Design & Themes**
-   - Omarchy-inspired minimalistic interface using native Streamlit components and minimal CSS (`assets/style.css`).
-   - Dual themes configured in `.streamlit/config.toml`: **Rosé Pine Dawn** (light) and **Ristretto** (dark), with self-hosted **IBM Plex Sans** and **JetBrains Mono** fonts (`static/fonts/`).
+4. **About (`views/about.py`)**
+   - Explains the workflow, machine learning methods, NASA demo provenance, privacy, and limitations. Available before loading a dataset.
+   - Includes a compact author profile.
+
+All pages share the Omarchy-inspired interface, with native Streamlit components and minimal CSS (`assets/style.css`). The native themes are **Rosé Pine Dawn** and **Ristretto**, with self-hosted **IBM Plex Sans** and **JetBrains Mono** fonts (`static/fonts/`).
 
 ---
 
@@ -80,6 +83,7 @@ LogLens/
 │   └── config.toml            # Server limits, fonts, Rosé Pine Dawn & Ristretto themes
 ├── assets/
 │   ├── style.css              # Minimal CSS overrides
+│   ├── about.css              # About page styling
 │   ├── icons/                 # Lucide outline SVG icons and license
 │   └── logos/                 # Adaptive LogLens SVG wordmarks, icons, and favicon
 ├── static/
@@ -91,7 +95,9 @@ LogLens/
 ├── views/
 │   ├── home.py                # Upload & demo loader page
 │   ├── analytics.py           # Server analytics dashboard page
-│   └── anomalies.py           # Anomaly detection & investigation page
+│   ├── anomalies.py           # Anomaly detection & investigation page
+│   ├── about.py               # Project, methods, limitations, and author
+│   └── branding.py            # Branding assets and public links
 ├── data/
 │   ├── nasa_july_1995_demo.csv# Sanitized 8,836-record NASA July 1995 sample
 │   └── README.md              # Input schema and demo provenance
@@ -153,11 +159,11 @@ LogLens/
 See [data/README.md](data/README.md) for full details.
 
 - **Access logs (`.log`, `.txt`):** Apache/Nginx Common and Combined HTTP access log formats, plus compatible NASA HTTP access logs (including legacy two-part `GET` requests). Timestamps use explicit UTC offsets.
-- **Structured CSV (`.csv`):** UTF-8 text with a case-sensitive header and one physical line per record:
+- **Structured CSV (`.csv`):** UTF-8 text with a header and one physical line per record. Standard column names and common aliases (such as `datetime`, `url`, `status`, `bytes`, `latency_ms`) are matched automatically, and unrecognized headers can be mapped interactively on the Home page:
 
 | Column | Required | Description |
 | --- | --- | --- |
-| `timestamp` | Yes | ISO 8601 timestamp with seconds (naive timestamps treated as UTC) |
+| `timestamp` | Yes | ISO 8601 timestamp with seconds, access-log date with UTC offset, or `GMT` HTTP date (naive timestamps treated as UTC) |
 | `method` | Yes | Valid HTTP method token (e.g., `GET`, `POST`, `HEAD`) |
 | `path` | Yes | Path starting with `/`, HTTP(S) URL, `*`, or `CONNECT` authority |
 | `status_code` | Yes | Integer HTTP status code (`100`–`599`) |
@@ -203,13 +209,13 @@ The DMBI Power BI deliverables are in [`powerbi/`](powerbi/README.md):
 
 ## 12. Test Commands and Verified Results
 
-Run the full automated test suite (unit tests for parser, analytics, and ML engine plus Streamlit `AppTest` integration tests for all three pages):
+Run the full automated test suite, including the core engines and all four Streamlit pages.
 
 ```bash
 uv run pytest -v
 ```
 
-**Latest verified test result:** **90 passed** across `tests/test_parser.py`, `tests/test_analytics.py`, `tests/test_anomaly.py`, `tests/test_home.py`, `tests/test_analytics_page.py`, and `tests/test_anomalies_page.py` (with `uv run --no-cache --no-sync pytest -v`).
+**Latest verified test result:** **93 passed** with `uv run --no-cache --no-sync pytest -v`.
 
 ---
 

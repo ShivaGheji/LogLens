@@ -1,13 +1,12 @@
-from pathlib import Path
-
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parent
-ASSETS = ROOT / "assets"
-NASA_SOURCE = "https://ita.ee.lbl.gov/html/contrib/NASA-HTTP.html"
+from views.branding import ASSETS, NASA_SOURCE, ROOT
 
 st.set_page_config(
-    page_title="LogLens", page_icon=str(ASSETS / "logos" / "favicon.svg"), layout="wide"
+    page_title="LogLens",
+    page_icon=str(ASSETS / "logos" / "favicon.svg"),
+    layout="wide",
+    menu_items={"About": "LogLens analyzes historical HTTP access logs."},
 )
 st.logo(str(ASSETS / "logos" / "wordmark.svg"), size="large")
 st.html(ASSETS / "style.css")
@@ -19,6 +18,7 @@ page = st.navigation(
         st.Page(
             "views/anomalies.py", title="Anomalies", icon=":material/monitor_heart:"
         ),
+        st.Page("views/about.py", title="About", icon=":material/info:"),
     ],
     position="top",
 )
@@ -28,7 +28,7 @@ with (
     st.container(horizontal_alignment="center"),
     st.container(
         key="loglens_footer",
-        width=1200,
+        width=1080,
         horizontal=True,
         horizontal_alignment="distribute",
         vertical_alignment="center",

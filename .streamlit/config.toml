@@ -4,7 +4,7 @@ maxUploadSize = 25
 enableStaticServing = true
 
 [client]
-toolbarMode = "viewer"
+toolbarMode = "minimal"
 
 [theme]
 font = "IBM Plex Sans, sans-serif"

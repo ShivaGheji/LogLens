@@ -20,11 +20,12 @@ The developer is an MCA student who must understand, maintain and explain the co
 
 ## Product scope
 
-Exactly three website pages:
+Exactly four website pages:
 
 1. Home: upload and parse logs or load a demo dataset.
 2. Analytics: explore server traffic, HTTP errors, endpoints and structured logs.
 3. Anomalies: detect unusual time windows using machine learning and investigate related requests.
+4. About: explain the project, methods, data provenance, limitations and author.
 
 Supported input formats:
 

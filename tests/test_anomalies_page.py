@@ -107,6 +107,12 @@ def test_demo_workflow_reuses_fits_and_invalidates_results(monkeypatch):
     assert calls == ["isolation", "clustering", "clustering"]
     assert _metrics(app)["Flagged windows"] == "2"
 
+    app.switch_page("views/about.py").run()
+    assert not app.exception
+    assert app.title[0].value == "About LogLens"
+    assert "dataset" in app.session_state
+    assert "ml_results" in app.session_state
+
     app.switch_page("views/analytics.py").run()
     app.button(key="explore_anomalies").click().run()
     assert app.selectbox(key="anomaly_algorithm").value == K_MEANS
@@ -168,16 +174,22 @@ def test_synthetic_upload_reveals_error_rate_anomalies_and_exports_report(monkey
     assert exported["baseline_server_error_rate"].eq(0.0).all()
 
 
-@pytest.mark.parametrize(
-    ("window_count", "message"),
-    [(3, "at least 8 populated"), (8, "varies across windows")],
-)
-def test_insufficient_or_constant_data_shows_a_reason(window_count, message):
-    app = _upload(AppTest.from_file(APP).run(), _ordinary_windows(window_count))
+def test_insufficient_windows_hides_detection_and_links_analytics():
+    app = _upload(AppTest.from_file(APP).run(), _ordinary_windows(3))
+
+    assert not app.exception
+    assert "at least 8" in app.info[0].value
+    assert not app.button
+    assert not app.metric
+    assert "ml_results" not in app.session_state
+
+
+def test_constant_data_shows_a_reason():
+    app = _upload(AppTest.from_file(APP).run(), _ordinary_windows(8))
     app.button(key="run_detection").click().run()
 
     assert not app.exception
-    assert message in app.warning[0].value
+    assert "varies across windows" in app.warning[0].value
     assert not app.metric
     assert "ml_results" not in app.session_state
 

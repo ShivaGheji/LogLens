@@ -406,6 +406,18 @@ def _render() -> None:
             "views/home.py", label="Change file", icon=":material/upload_file:"
         )
 
+    window_count = requests["timestamp"].dt.floor(WINDOW_FREQUENCY).nunique()
+    if window_count < MIN_WINDOWS:
+        noun = "window" if window_count == 1 else "windows"
+        st.info(
+            f"This dataset has {window_count} populated five-minute UTC {noun}. "
+            f"Anomaly detection requires at least {MIN_WINDOWS}. "
+            "You can still explore the dataset in Analytics."
+        )
+        st.page_link("views/analytics.py", label="Back to analytics")
+        _show_methodology()
+        return
+
     selector, run, scope = st.columns([2, 1, 2], vertical_alignment="bottom")
     algorithm = selector.selectbox(
         "Algorithm",
@@ -462,6 +474,6 @@ def _render() -> None:
 
 with (
     st.container(horizontal_alignment="center"),
-    st.container(width=1200, gap="medium"),
+    st.container(width=960, gap="medium"),
 ):
     _render()
