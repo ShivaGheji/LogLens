@@ -220,7 +220,9 @@ with st.container(horizontal_alignment="center"), st.container(width=960, gap="m
             st.markdown(f"**{label}**")
             st.write(description)
 
-    st.warning(
-        "**Use sanitized logs.** Avoid uploading credentials, personal information or sensitive production data.",
-        icon=":material/shield:",
-    )
+    with st.container(key="home_privacy", horizontal_alignment="center"):
+        st.warning(
+            "**Use sanitized logs.** Avoid uploading credentials, personal information or sensitive production data.",
+            icon=":material/shield:",
+            width=920,
+        )

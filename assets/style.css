@@ -64,6 +64,12 @@
     color: #e6d9db !important;
 }
 
+.st-key-home_privacy [data-testid="stAlertContainer"] {
+    background-color: light-dark(#f2e9e1, #3d2f2a);
+    color: light-dark(#575279, #e6d9db);
+    padding: 0.6rem 0.85rem;
+}
+
 [data-testid="stMainBlockContainer"] {
     position: relative;
     padding-inline: 1rem;
